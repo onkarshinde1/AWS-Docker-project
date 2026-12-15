@@ -1,6 +1,6 @@
 # Real-Time Collaborative Code Editor (React + Monaco + Yjs + Docker)
 
-A real-time collaborative code editor built with **React**, **Monaco Editor**, **Yjs (CRDT)**, **Socket.IO**, and **Express**, containerized with a **multi-stage Docker build** so the backend serves the compiled frontend and handles WebSocket synchronization from a single origin.
+A real-time collaborative code editor built with **React**, **Monaco Editor**, **Yjs (CRDT)**, **Socket.IO**, and **Express**, containerized with a **multi-stage Docker build** and **successfully deployed on an AWS server** so the backend serves the compiled frontend and handles WebSocket synchronization from a single origin.
 
 ---
 
@@ -51,8 +51,9 @@ AWS-Docker/
 - **Express (`5.3.0`)** — Serves built frontend static files (`public/`) and `/health` check endpoint
 - **Socket.IO (`4.8.4`)** & **y-socket.io (`1.1.3`)** — Real-time WebSocket transport and server-side Yjs room synchronization
 
-### DevOps & Containerization
+### DevOps, Containerization & Cloud
 - **Docker** — Multi-stage build (`frontend-builder` stage + lightweight Node runtime stage)
+- **AWS** — Successfully deployed the containerized application on an AWS server
 
 ---
 
@@ -86,6 +87,12 @@ Then open `http://localhost:3000` in two browser tabs, join with different usern
 
 ---
 
+## Deployment
+
+- Successfully containerized using the multi-stage [dockerfile](./dockerfile) and deployed on an **AWS server**, serving both the React static build and Socket.IO WebSocket connections on port `3000` with `/health` check support.
+
+---
+
 ## What We Learned
 
 1. **Real-Time Collaboration with CRDTs (`Yjs` + `MonacoBinding` + `Awareness`)**:
@@ -100,6 +107,6 @@ Then open `http://localhost:3000` in two browser tabs, join with different usern
    - Newer `monaco-editor` (`0.58.0`) defines a strict `"exports"` field mapping `./*.js` to `./esm/vs/*.js`, which broke `y-monaco`'s legacy import (`monaco-editor/esm/vs/editor/editor.api.js`) with a Vite `500` error.
    - Resolved it via `resolve.alias` in `vite.config.js`, mapping the legacy subpath to `monaco-editor/editor/editor.api.js`.
 
-4. **Multi-Stage Docker Builds & Production Serving**:
+4. **Multi-Stage Docker Builds, Production Serving & AWS Deployment**:
    - Splitting build-time dependencies (`Frontend` build with Vite) from the final runtime image (`Backend` serving `public/` via Express) using `FROM ... AS frontend-builder` and `COPY --from=frontend-builder` keeps the final container small and self-contained.
-   - Using `.dockerignore` prevents local `node_modules` and `.env` files from bloating or leaking into the Docker build context, and adding a `/health` endpoint prepares the container for cloud deployment (e.g., AWS).
+   - Using `.dockerignore` prevents local `node_modules` and `.env` files from bloating or leaking into the Docker build context, and exposing a `/health` endpoint with single-origin Socket.IO (`"/"`) enabled smooth deployment on an **AWS server**.
