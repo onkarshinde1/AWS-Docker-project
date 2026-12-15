@@ -6,10 +6,10 @@ import * as Y from 'yjs'
 import { SocketIOProvider } from 'y-socket.io'
 
 const App = () => {
-
-  const [username, setUsername] = useState(()=>{
+  const [username, setUsername] = useState(() => {
     return new URLSearchParams(window.location.search).get("username") || ""
-  });
+  })
+  const [users, setUsers] = useState([])
 
   const editorRef = useRef(null)
   const [editor, setEditor] = useState(null)
@@ -17,14 +17,32 @@ const App = () => {
   const yText = useMemo(() => ydoc.getText('monaco'), [ydoc])
 
   useEffect(() => {
-    if (!editor) return
+    if (!username || !editor) return
 
     const model = editor.getModel()
     if (!model) return
 
-    const provider = new SocketIOProvider("http://localhost:3000", "monaco", ydoc, {
+    const provider = new SocketIOProvider("/", "monaco", ydoc, {
       autoConnect: true,
     })
+
+    const updateUsers = () => {
+      const states = Array.from(provider.awareness.getStates().values())
+      setUsers(
+        states
+          .filter((state) => state?.user?.username)
+          .map((state) => state.user)
+      )
+    }
+
+    provider.awareness.on("change", updateUsers)
+    provider.awareness.setLocalStateField("user", { username })
+
+    const handleBeforeUnload = () => {
+      provider.awareness.setLocalStateField("user", null)
+    }
+    window.addEventListener("beforeunload", handleBeforeUnload)
+
     const monacoBinding = new MonacoBinding(
       yText,
       model,
@@ -33,20 +51,24 @@ const App = () => {
     )
 
     return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload)
+      provider.awareness.off("change", updateUsers)
       monacoBinding.destroy()
       provider.destroy()
     }
-  }, [editor, ydoc, yText])
+  }, [editor, username, ydoc, yText])
 
   const handleMount = (mountedEditor) => {
     editorRef.current = mountedEditor
     setEditor(mountedEditor)
   }
 
-  const handleJoin = () => {
+  const handleJoin = (e) => {
     e.preventDefault()
-    setUsername(e.target.username.value)
-    window.history.pushState({},"","?username=" + e.target.username.value)
+    const trimmed = e.target.username.value.trim()
+    if (!trimmed) return
+    setUsername(trimmed)
+    window.history.pushState({}, "", "?username=" + encodeURIComponent(trimmed))
   }
 
   if (!username) {
@@ -62,18 +84,16 @@ const App = () => {
     )
   }
 
-  useEffect(()=>{
-    if(username && editorRef.current){
-
-    }
-  },[
-    editorRef.current,
-    username
-  ])
-
   return (
     <main className='h-screen w-full bg-gray-950 flex gap-3 p-3 '>
-      <aside className='h-full w-1/5 bg-amber-200 rounded-xl'></aside>
+      <aside className='h-full w-1/5 bg-amber-200 rounded-xl'>
+        <h2 className='text-2xl font-bold p-4 border-b border-gray-300'>Users</h2>
+        <ul className='p-4'>
+          {users.map((user, index) => (
+            <li key={index} className='p-2 bg-gray-800 text-white rounded mb-2'>{user.username}</li>
+          ))}
+        </ul>
+      </aside>
       <section className='h-full w-4/5 bg-indigo-500 rounded-xl overflow-hidden'>
         <Editor height="100%" defaultLanguage="javascript" defaultValue="// some comment" theme="vs-dark" onMount={handleMount} />
       </section>
