@@ -1,6 +1,6 @@
 
 # frontend docker 
-FROM node:22-alpine as frontend-builder
+FROM node:22-alpine AS frontend-builder
 
 COPY ./Frontend /app
 
